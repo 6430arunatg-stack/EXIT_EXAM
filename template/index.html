@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ef">
+  <meta name="description" content="A compact overview of a Pokémon primary-type classification project and its model evaluation.">
+  <title>Pokémon Type Lab — Model Overview</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20231f;
+      --muted: #73776e;
+      --paper: #f5f4ef;
+      --surface: #fffefa;
+      --line: #e8e7df;
+      --green: #2f704d;
+      --green-dark: #1d4d36;
+      --green-soft: #e7f0e8;
+      --orange: #e5a545;
+      --shadow: 0 18px 48px rgba(40, 49, 39, .07);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at 92% 6%, rgba(224, 232, 214, .55), transparent 28rem),
+        var(--paper);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    a { color: inherit; }
+
+    .shell {
+      width: min(1120px, calc(100% - 48px));
+      margin-inline: auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 78px;
+      border-bottom: 1px solid rgba(32, 35, 31, .09);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-size: .94rem;
+      font-weight: 750;
+      letter-spacing: -.025em;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--green-dark);
+      color: white;
+    }
+
+    .brand-mark svg { width: 19px; height: 19px; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      color: var(--muted);
+      font-size: .86rem;
+    }
+
+    .nav-links a { text-decoration: none; }
+    .nav-links a:hover { color: var(--green-dark); }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(250px, .75fr);
+      align-items: center;
+      gap: 60px;
+      padding-block: 78px 68px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 18px;
+      color: var(--green);
+      font-size: .75rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
+      content: "";
+    }
+
+    h1, h2, p { margin-top: 0; }
+
+    h1 {
+      max-width: 650px;
+      margin-bottom: 20px;
+      font-size: clamp(2.7rem, 6vw, 5rem);
+      font-weight: 760;
+      letter-spacing: -.075em;
+      line-height: .99;
+    }
+
+    h1 span { color: var(--green); }
+
+    .hero-copy {
+      max-width: 555px;
+      margin-bottom: 28px;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .button {
+      display: inline-flex;
+      min-height: 45px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 17px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      font-size: .87rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform .18s ease, background .18s ease;
+    }
+
+    .button:hover { transform: translateY(-2px); }
+    .button-primary { background: var(--green-dark); color: white; }
+    .button-primary:hover { background: #286343; }
+    .button-secondary { border-color: var(--line); background: var(--surface); }
+    .button-secondary:hover { background: #f0efe8; }
+    .button svg { width: 16px; height: 16px; }
+
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 290px;
+      padding: 26px;
+      border: 1px solid rgba(47, 112, 77, .12);
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at 82% 18%, rgba(255,255,255,.82) 0 5%, transparent 5.5%),
+        radial-gradient(circle at 82% 18%, rgba(47,112,77,.10) 0 17%, transparent 17.5%),
+        linear-gradient(145deg, #e6efe4, #f8f2df);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card::after {
+      position: absolute;
+      right: -52px;
+      bottom: -96px;
+      width: 240px;
+      height: 240px;
+      border: 1px solid rgba(47, 112, 77, .12);
+      border-radius: 50%;
+      box-shadow: 0 0 0 20px rgba(47,112,77,.035), 0 0 0 42px rgba(47,112,77,.025);
+      content: "";
+    }
+
+    .card-label {
+      position: relative;
+      z-index: 1;
+      margin-bottom: 48px;
+      color: var(--muted);
+      font-size: .75rem;
+      font-weight: 750;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .score {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      color: var(--green-dark);
+      font-size: clamp(3.6rem, 7vw, 5rem);
+      font-weight: 780;
+      letter-spacing: -.085em;
+      line-height: 1;
+    }
+
+    .score-caption {
+      position: relative;
+      z-index: 1;
+      margin: 10px 0 0;
+      color: #536357;
+      font-size: .9rem;
+    }
+
+    .winner-tag {
+      position: absolute;
+      z-index: 1;
+      right: 22px;
+      bottom: 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 11px;
+      border: 1px solid rgba(47,112,77,.12);
+      border-radius: 999px;
+      background: rgba(255,255,255,.72);
+      color: var(--green-dark);
+      font-size: .75rem;
+      font-weight: 750;
+    }
+
+    .winner-tag span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .section { padding-block: 34px 72px; }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+
+    .section-heading h2 {
+      margin-bottom: 5px;
+      font-size: clamp(1.45rem, 3vw, 2rem);
+      letter-spacing: -.05em;
+    }
+
+    .section-heading p {
+      max-width: 510px;
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .split-badge {
+      flex: 0 0 auto;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: .75rem;
+      font-weight: 700;
+    }
+
+    .metrics-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(260px, .8fr);
+      gap: 18px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--surface);
+      box-shadow: 0 8px 28px rgba(40, 49, 39, .035);
+    }
+
+    .model-panel { padding: 22px 24px 12px; }
+
+    .panel-title {
+      margin-bottom: 20px;
+      font-size: .9rem;
+      font-weight: 750;
+    }
+
+    .model-row {
+      display: grid;
+      grid-template-columns: minmax(125px, 1fr) minmax(100px, 2fr) 48px;
+      align-items: center;
+      gap: 15px;
+      padding-block: 14px;
+      border-top: 1px solid #efeee8;
+      font-size: .82rem;
+    }
+
+    .model-name { font-weight: 650; }
+    .model-value { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+
+    .bar-track {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: #efefe9;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: #b7c8b7;
+    }
+
+    .model-row.best .model-name,
+    .model-row.best .model-value { color: var(--green-dark); font-weight: 800; }
+    .model-row.best .bar-fill { background: var(--green); }
+
+    .facts-panel { display: grid; padding: 8px 22px; }
+
+    .fact {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      padding-block: 16px;
+      border-bottom: 1px solid #efeee8;
+    }
+
+    .fact:last-child { border-bottom: 0; }
+    .fact-label { color: var(--muted); font-size: .82rem; }
+    .fact-value { font-size: .88rem; font-weight: 750; text-align: right; }
+
+    .note {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+      padding: 14px 16px;
+      border: 1px solid #eadfc5;
+      border-radius: 11px;
+      background: #fbf6e9;
+      color: #6b5b39;
+      font-size: .8rem;
+    }
+
+    .note svg { flex: 0 0 17px; width: 17px; height: 17px; margin-top: 1px; }
+    .note p { margin: 0; }
+
+    .workflow {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .step {
+      min-height: 142px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: rgba(255, 254, 250, .68);
+    }
+
+    .step-number {
+      display: grid;
+      width: 27px;
+      height: 27px;
+      margin-bottom: 13px;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--green-soft);
+      color: var(--green-dark);
+      font-size: .75rem;
+      font-weight: 800;
+    }
+
+    .step h3 { margin: 0 0 5px; font-size: .87rem; }
+    .step p { margin: 0; color: var(--muted); font-size: .78rem; }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      padding-block: 20px 30px;
+      border-top: 1px solid rgba(32, 35, 31, .09);
+      color: var(--muted);
+      font-size: .76rem;
+    }
+
+    .footer p { margin: 0; }
+
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; gap: 30px; padding-block: 56px 46px; }
+      .hero-card { min-height: 245px; }
+      .metrics-layout { grid-template-columns: 1fr; }
+      .section-heading { align-items: start; flex-direction: column; gap: 12px; }
+    }
+
+    @media (max-width: 520px) {
+      .shell { width: min(100% - 32px, 1120px); }
+      .topbar { min-height: 66px; }
+      .nav-links { gap: 16px; font-size: .78rem; }
+      .hero { padding-top: 44px; }
+      h1 { font-size: clamp(2.55rem, 14vw, 4rem); }
+      .hero-copy { font-size: .95rem; }
+      .section { padding-bottom: 50px; }
+      .model-panel { padding-inline: 15px; }
+      .model-row { grid-template-columns: minmax(105px, 1.1fr) minmax(55px, 1fr) 42px; gap: 9px; font-size: .75rem; }
+      .workflow { grid-template-columns: 1fr; }
+      .step { min-height: 0; }
+      .footer { flex-direction: column; gap: 5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell topbar">
+    <a class="brand" href="#" aria-label="Pokémon Type Lab home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4.6 9.5a8 8 0 0 1 14.8 0H4.6Z" fill="currentColor"/>
+          <path d="M4.6 14.5a8 8 0 0 0 14.8 0H4.6Z" fill="currentColor" opacity=".58"/>
+          <path d="M4 12h16" stroke="currentColor" stroke-width="1.7"/>
+          <circle cx="12" cy="12" r="2.4" fill="#1d4d36" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </span>
+      <span>Pokémon Type Lab</span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="#results">Results</a>
+      <a href="#method">Method</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="shell hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Machine learning project</p>
+        <h1 id="page-title">What type is<br>your <span>Pokémon?</span></h1>
+        <p class="hero-copy">
+          A multiclass classification study using Pokémon battle stats to explore how well
+          simple machine-learning models can identify a Pokémon’s primary type.
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#results">
+            Explore model results
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <a class="button button-secondary" href="#method">How it works</a>
+        </div>
+      </div>
+
+      <aside class="hero-card" aria-label="Top model result">
+        <p class="card-label">Top weighted F1 score</p>
+        <p class="score">26.3<span style="font-size:.48em; letter-spacing:-.04em">%</span></p>
+        <p class="score-caption">Random Forest · held-out test set</p>
+        <span class="winner-tag"><span></span>Best of four models</span>
+      </aside>
+    </section>
+
+    <section class="shell section" id="results" aria-labelledby="results-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Evaluation</p>
+          <h2 id="results-title">Model comparison</h2>
+          <p>Weighted F1 on the same stratified test split. The Random Forest performs best in this run.</p>
+        </div>
+        <span class="split-badge">80% train <span aria-hidden="true">·</span> 20% test</span>
+      </div>
+
+      <div class="metrics-layout">
+        <div class="panel model-panel" aria-label="Weighted F1 scores by model">
+          <p class="panel-title">Weighted F1 score</p>
+          <div class="model-row best">
+            <span class="model-name">Random Forest</span>
+            <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:100%"></div></div>
+            <span class="model-value">26.3%</span>
+          </div>
+          <div class="model-row">
+            <span class="model-name">Decision Tree</span>
+            <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:72%"></div></div>
+            <span class="model-value">18.9%</span>
+          </div>
+          <div class="model-row">
+            <span class="model-name">K-Nearest Neighbors</span>
+            <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:69%"></div></div>
+            <span class="model-value">18.1%</span>
+          </div>
+          <div class="model-row">
+            <span class="model-name">Logistic Regression</span>
+            <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:50%"></div></div>
+            <span class="model-value">13.3%</span>
+          </div>
+        </div>
+
+        <div class="panel facts-panel" aria-label="Dataset and training details">
+          <div class="fact"><span class="fact-label">Dataset</span><span class="fact-value">G2.csv</span></div>
+          <div class="fact"><span class="fact-label">Pokémon records</span><span class="fact-value">1,351</span></div>
+          <div class="fact"><span class="fact-label">Target</span><span class="fact-value">Primary type</span></div>
+          <div class="fact"><span class="fact-label">Input stats</span><span class="fact-value">6 numeric features</span></div>
+          <div class="fact"><span class="fact-label">Classes</span><span class="fact-value">18 types</span></div>
+        </div>
+      </div>
+
+      <div class="note" role="note">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M10 9v4m0-6h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <p>These scores are modest, so this model is best treated as an educational experiment—not a reliable predictor. Results are from one fixed train/test split.</p>
+      </div>
+
+      <div class="workflow" id="method" aria-label="Project workflow">
+        <article class="step">
+          <span class="step-number">01</span>
+          <h3>Prepare the data</h3>
+          <p>Use six numeric battle stats; exclude identifiers and the secondary type.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">02</span>
+          <h3>Train four classifiers</h3>
+          <p>Compare Logistic Regression, KNN, Decision Tree, and Random Forest.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">03</span>
+          <h3>Evaluate and save</h3>
+          <p>Rank by weighted F1, then save the selected pipeline and metric table.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell footer">
+    <p>Pokémon Type Lab <span aria-hidden="true">·</span> Classification project</p>
+    <p>Run <code>python model.py</code> to train and compare the models.</p>
+  </footer>
+</body>
+</html>
